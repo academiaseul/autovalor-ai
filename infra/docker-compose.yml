@@ -1,0 +1,43 @@
+# Local stack: docker compose -f infra/docker-compose.yml up --build
+# then:        docker compose -f infra/docker-compose.yml run --rm api python -m app.cli migrate
+#              docker compose -f infra/docker-compose.yml run --rm api python -m app.cli ingest-all
+x-backend: &backend
+  build: {context: .., dockerfile: infra/docker/backend.Dockerfile}
+  env_file: ../.env.example
+  environment:
+    AV_DATABASE_URL: postgresql://autovalor:autovalor@postgres:5432/autovalor
+    AV_REDIS_URL: redis://redis:6379/0
+    AV_OBJECT_STORE_DIR: /data/objects
+  volumes: [objects:/data/objects]
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_started}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: autovalor, POSTGRES_PASSWORD: autovalor, POSTGRES_DB: autovalor}
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U autovalor"], interval: 3s, retries: 20}
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  api:
+    <<: *backend
+    ports: ["8000:8000"]
+  web:
+    build: {context: .., dockerfile: infra/docker/web.Dockerfile}
+    environment:
+      AV_API_URL: http://api:8000
+      AV_ADMIN_TOKEN: change-me-dev-only   # dev only; matches .env.example
+    ports: ["3000:3000"]
+    depends_on: [api]
+  worker:
+    <<: *backend
+    command: celery -A app.workers.celery_app worker -Q default,ingest --concurrency 2 --loglevel INFO
+  beat:
+    <<: *backend
+    command: celery -A app.workers.celery_app beat --loglevel INFO
+
+volumes: {pgdata: {}, objects: {}}

@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens shared with prototype/index.html. RGB triplets so Tailwind can apply opacity. */
+:root {
+  --bg: 255 255 255; --panel: 242 244 246; --steel: 213 219 224; --ink: 11 13 14; --mute: 86 97 107;
+  --line: 221 226 230; --acc: 29 78 216; --good: 10 127 79; --bad: 194 49 29; --warn: 138 90 0; --q: 185 194 202;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: 15 18 20; --panel: 23 27 30; --steel: 28 33 37; --ink: 238 241 243; --mute: 154 166 176;
+    --line: 42 49 54; --acc: 122 162 255; --good: 63 207 142; --bad: 255 122 102; --warn: 242 193 78; --q: 58 67 74;
+    color-scheme: dark; }
+}
+html { -webkit-text-size-adjust: 100%; }
+body { @apply bg-bg text-ink font-sans antialiased; font-size: 15px; line-height: 1.5; overflow-x: clip; }
+h1, h2, h3 { @apply font-display; letter-spacing: -0.02em; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.card { @apply rounded-xl border border-line bg-bg p-4; }
+.btn { @apply inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-ink bg-ink px-3.5 text-sm font-semibold text-bg no-underline; }
+.btn-o { @apply inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-line bg-transparent px-3.5 text-sm font-semibold text-ink no-underline; }
+.field { @apply min-h-[42px] w-full rounded-lg border border-line bg-bg px-2.5 text-base; }
+.label { @apply grid gap-1 text-[13px] text-mute; }
+:focus-visible { outline: 2px solid rgb(var(--acc)); outline-offset: 2px; }
+th { @apply whitespace-nowrap border-b border-line px-2 py-2 text-left text-[13px] font-medium text-mute; }
+td { @apply border-b border-line px-2 py-2 align-top; }
