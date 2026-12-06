@@ -89,3 +89,19 @@ def test_dealer_upload_endpoint(client, conn):
     assert inv[0]["recommended_price"] and inv[0]["competitors"] > 0
     other = {"Authorization": f"Bearer {token('intruder', 'intruso@example.cl')}"}
     assert client.get(f"/v1/dealers/{org}/inventory", headers=other).status_code == 403
+
+
+def test_opportunity_map_deals_are_safe_and_consistent(client):
+    d = client.get("/v1/market/opportunity-map", params={"limit": 50}).json()
+    assert d["basis"] == "asking_market" and len(d["points"]) == client.get("/v1/listings", params={"limit": 1}).json()["total"]
+    assert d["top"], "the synthetic market should contain some deals"
+    scores = [t["score"] for t in d["top"]]
+    assert scores == sorted(scores, reverse=True)
+    for t in d["top"]:
+        deal = t["deal"]
+        assert t["band"] in ("exceptional", "attractive") and t["confidence"] >= 60
+        assert t["fraud_risk"] < 30 and t["deviation_pct"] >= -30          # never a "too good to be true" price
+        assert deal["buy_low"] <= deal["buy_high"] <= t["price"] + 25_000   # never advise paying over asking
+        assert deal["sell_asking"] - deal["buy_high"] == deal["gross_margin"] > 0
+    one = client.get("/v1/market/opportunity-map", params={"model_id": 1}).json()
+    assert all(p["model"] == one["points"][0]["model"] for p in one["points"])

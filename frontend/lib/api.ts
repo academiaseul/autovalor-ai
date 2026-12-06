@@ -53,6 +53,12 @@ async function call<T>(path: string, init?: RequestInit & { revalidate?: number 
 const qs = (p: Record<string, string | number | undefined | null>) =>
   new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== null && v !== "") as [string, string][]).toString();
 
+export type Deal = { buy_low: number; buy_high: number; sell_asking: number; sell_quick: number; gross_margin: number; gross_margin_pct: number };
+export type OppPoint = { id: string; make: string; model: string; version: string | null; model_year: number; mileage_km: number | null; region: string | null;
+  price: number; estimate: number; p25: number; p75: number; confidence: number; deviation_pct: number; score: number | null; band: string | null;
+  fraud_risk: number | null; dom: number; deal: Deal };
+export type OppMap = { basis: string; note: string; points: { id: string; model: string; model_year: number; price: number; estimate: number; band: string | null; score: number | null }[]; top: OppPoint[] };
+
 export const api = {
   listings: (p: Record<string, string | number | undefined>) => call<Page>(`/listings?${qs(p)}`),
   listing: (id: string) => call<ListingDetail>(`/listings/${encodeURIComponent(id)}`),
@@ -63,6 +69,7 @@ export const api = {
   priceCuts: (limit = 6) => call<{ items: (Listing & { price_original: number })[] }>(`/market/price-cuts?limit=${limit}`),
   segments: (modelId: number) => call<{ years: Segment[]; depreciation: { annual_rate: number; km_rate_10k: number; n_obs: number } | null }>(`/market/segments?model_id=${modelId}`),
   depreciation: () => call<{ items: { model_id: number; make: string; model: string; annual_rate: number; km_rate_10k: number; n_obs: number }[] }>(`/market/depreciation`),
+  opportunityMap: (modelId?: number, limit = 12) => call<OppMap>(`/market/opportunity-map?${qs({ model_id: modelId, limit })}`),
   models: () => call<{ items: ModelInfo[] }>(`/catalogue/models`, { revalidate: 3600 }),
   admin: <T,>(path: string) => call<T>(`/admin${path}`, { headers: { "X-Admin-Token": process.env.AV_ADMIN_TOKEN ?? "" }, revalidate: 0 }),
 };

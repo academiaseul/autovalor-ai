@@ -16,8 +16,11 @@ _pool: ConnectionPool | None = None
 def pool() -> ConnectionPool:
     global _pool
     if _pool is None:
-        _pool = ConnectionPool(get_settings().database_url, min_size=1, max_size=10,
-                               kwargs={"row_factory": dict_row}, open=True)
+        url = get_settings().database_url
+        kwargs = {"row_factory": dict_row}
+        if "pooler" in url:              # PgBouncer-style pooled endpoint (e.g. Neon): no server-side prepares
+            kwargs["prepare_threshold"] = None
+        _pool = ConnectionPool(url, min_size=1, max_size=10, kwargs=kwargs, open=True)
     return _pool
 
 

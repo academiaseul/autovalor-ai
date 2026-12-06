@@ -2,13 +2,14 @@
 (HS256 project secret, AV_JWT_SECRET) and maps `sub` to a row in `users`."""
 from __future__ import annotations
 
+import os
 import uuid
 
 import jwt
 import psycopg
 from fastapi import Depends, Header, HTTPException
 
-from app.core.config import get_settings
+from app.core.config import DEV_ADMIN_TOKEN, get_settings
 from app.core.db import get_conn
 
 
@@ -44,5 +45,8 @@ def org_member(org_id: str, user=Depends(current_user), conn=Depends(get_conn), 
 
 
 def staff(x_admin_token: str | None = Header(None)):
-    if x_admin_token != get_settings().admin_token:
+    token = get_settings().admin_token
+    if token == DEV_ADMIN_TOKEN and os.environ.get("VERCEL"):      # never accept the public dev token when hosted
+        raise HTTPException(403, "staff endpoints disabled: set AV_ADMIN_TOKEN")
+    if x_admin_token != token:
         raise HTTPException(403, "staff only")

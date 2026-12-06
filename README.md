@@ -60,6 +60,16 @@ and the valuation form uses the engine's own answers pre-computed for Región Me
 Refresh the snapshot with `python -I backend/scripts/export_demo_snapshot.py http://localhost:8000 <admin-token>` against a running API.
 To use a live backend instead, set `AV_API_URL` (and `AV_ADMIN_TOKEN`) in the Vercel project; force demo mode anywhere with `AV_DEMO=1`.
 
+### Deploy the API on Vercel (live backend, free tiers)
+
+The repository root is a second Vercel project: `vercel.json` + `api/index.py` run the FastAPI app as a Python function.
+
+1. Vercel → **Add New → Project** → import this repository again, name it `autovalor-api`, **leave Root Directory as `./`** → Deploy.
+2. In that project: **Storage → Create Database → Neon (Postgres)** → connect it to the project (this adds `DATABASE_URL`) → **Deployments → Redeploy**.
+   The first request migrates the empty database and loads the synthetic market (about 5–10 s, once).
+3. Optional: add `AV_ADMIN_TOKEN` (a long random value) to enable `/v1/admin/*`, and `CRON_SECRET` to let the daily cron simulate one more market day.
+4. In the web project: **Settings → Environment Variables** → `AV_API_URL = https://<api-project>.vercel.app` (and the same `AV_ADMIN_TOKEN`) → Redeploy. The web app leaves demo mode and reads the live API.
+
 Or the whole stack (Postgres, Redis, API, Celery worker and beat, web): `docker compose -f infra/docker-compose.yml up --build`.
 Status and next steps: `docs/12-implementation-status.md`.
 

@@ -109,3 +109,10 @@ Example: `GET /listings/7f3c…`
 ## Webhooks for API clients (Phase 3)
 
 `listing.price_changed`, `listing.removed`, `valuation.updated`, `alert.matched`, signed with HMAC-SHA256 (`AV-Signature: t=…,v1=…`).
+
+### Added in Phase 1
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/v1/market/opportunity-map?model_id=&limit=` | Every valued car (asking price vs estimate) plus ranked buy-to-resell deals: `buy_low/buy_high` (offer, never above asking), `sell_asking` (estimate), `sell_quick` (P25), `gross_margin`. Excludes low confidence, fraud risk ≥ 30 and prices > 30 % under market. Asking-market basis; margins are gross |
+| GET | `/v1/cron/daily` | Vercel Cron only (`Authorization: Bearer $CRON_SECRET`): simulates one more synthetic market day |

@@ -44,7 +44,7 @@ export default async function Mercado({ searchParams }: { searchParams: Promise<
         </section>
         <section className="card">
           <h2 className="text-[19px] font-semibold">Mejores oportunidades</h2>
-          <p className="mb-2 text-[13px] text-mute">Puntaje ≥ 75 y sin señales de riesgo, publicadas en los últimos 30 días.</p>
+          <p className="mb-2 text-[13px] text-mute">Puntaje ≥ 75 y sin señales de riesgo, publicadas en los últimos 30 días. <Link href="/oportunidades">Ver gráfico y precios de compra y venta →</Link></p>
           {opp.items.length === 0 && <p className="text-mute">Sin oportunidades en este período.</p>}
           {opp.items.map((l) => (
             <Link key={l.id} href={`/auto/${l.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line py-2.5 text-ink no-underline last:border-0">

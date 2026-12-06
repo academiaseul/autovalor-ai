@@ -10,7 +10,7 @@ export const DEMO = process.env.AV_DEMO === "1" || (process.env.VERCEL === "1" &
 type Snap = {
   search_order: string[]; details: Record<string, ListingDetail>; history: Record<string, unknown>;
   comparables: Record<string, unknown[]>; overview: unknown; opportunities: unknown; price_cuts: unknown;
-  segments: Record<string, unknown>; depreciation: unknown; models: { items: ModelInfo[] };
+  segments: Record<string, unknown>; depreciation: unknown; opportunity_map: Record<string, unknown>; models: { items: ModelInfo[] };
   admin: Record<string, unknown>; valuation_grid: Record<string, Record<string, any>>;
 };
 let snap: Snap | null = null;
@@ -68,6 +68,10 @@ export function demoGet(pathWithQuery: string): unknown {
   if (p === "/market/price-cuts") return s.price_cuts;
   if (p === "/market/segments") return need(s.segments[q.get("model_id") ?? ""]);
   if (p === "/market/depreciation") return s.depreciation;
+  if (p === "/market/opportunity-map") {
+    const m = need(s.opportunity_map[q.get("model_id") || "all"]) as { top: unknown[] };
+    return { ...m, top: m.top.slice(0, Math.min(num(q.get("limit")) ?? 12, 50)) };
+  }
   if (p === "/catalogue/models") return s.models;
   if (parts[0] === "admin") return need(s.admin["/" + parts.slice(1).join("/")]);
   throw new DemoNotFound(p);

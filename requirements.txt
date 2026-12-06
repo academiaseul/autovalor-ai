@@ -1,0 +1,8 @@
+# Runtime dependencies for the API as a Vercel Python function (api/index.py).
+# The full backend set (Celery, Redis, uvicorn) is in backend/requirements.txt.
+fastapi==0.115.6
+psycopg[binary]==3.2.3
+psycopg_pool==3.2.4
+pydantic-settings==2.7.1
+pyjwt==2.10.1
+python-multipart==0.0.20

@@ -70,3 +70,42 @@ def segments(model_id: int, conn=Depends(get_conn)):
     curve = conn.execute("""SELECT annual_rate::float, km_rate_10k::float, n_obs FROM depreciation_curves
                             WHERE model_id = %s ORDER BY fitted_at DESC LIMIT 1""", (model_id,)).fetchone()
     return {"basis": "asking_market", "model_id": model_id, "years": rows, "depreciation": curve}
+
+
+DEAL_BANDS = ("exceptional", "attractive")
+
+
+@router.get("/opportunity-map")
+def opportunity_map(conn=Depends(get_conn), model_id: int | None = None, limit: int = Query(12, ge=1, le=50)):
+    """Every valued car as a point (asking price vs estimated market value), plus the best
+    buy-to-resell opportunities. Prices are ASKING-market estimates, not confirmed sale prices;
+    margins are gross, before reconditioning, transfer and commission. Cars under fraud review
+    or with low valuation confidence, or priced suspiciously low, are never ranked as deals."""
+    rows = conn.execute(f"""SELECT l.id::text, mk.name AS make, mo.name AS model, v.name AS version, l.model_year,
+            l.mileage_km, r.code AS region, l.price_current::float AS price, a.estimate::float, a.p25::float,
+            a.p75::float, a.confidence, a.deviation_pct::float, a.opportunity_score AS score, a.band, a.fraud_risk,
+            oc.components -> 'negotiation' AS negotiation,
+            (current_date - l.first_seen_at::date) AS dom
+        {BASE} WHERE {CANON} AND a.estimate IS NOT NULL AND (%(m)s::int IS NULL OR l.model_id = %(m)s)""",
+                        {"m": model_id}).fetchall()
+    deals = []
+    for p in rows:
+        neg = p.pop("negotiation")
+        p["deal"] = None
+        # Not a "deal" if the price itself looks too good to be true (> 30 % under market: the
+        # same threshold as the fraud signal) or if any fraud risk is material.
+        if (p["band"] in DEAL_BANDS and (p["confidence"] or 0) >= 60 and neg
+                and (p["fraud_risk"] or 0) < 30 and (p["deviation_pct"] or 0) >= -30):
+            buy_lo, buy_hi = float(neg[0]), float(neg[1])
+            sell = round(p["estimate"] / 50_000) * 50_000            # publish at the market estimate
+            quick = round(p["p25"] / 50_000) * 50_000                 # price that should sell faster
+            margin = sell - buy_hi                                    # conservative: assume we paid the top of the range
+            if margin > 0:
+                p["deal"] = {"buy_low": buy_lo, "buy_high": buy_hi, "sell_asking": sell, "sell_quick": quick,
+                             "gross_margin": margin, "gross_margin_pct": round(margin / buy_hi * 100, 1)}
+                deals.append(p)
+    deals.sort(key=lambda p: (-(p["score"] or 0), -p["deal"]["gross_margin_pct"]))
+    return {"basis": "asking_market", "model_id": model_id,
+            "note": "Margen bruto estimado sobre precios de publicación; antes de preparación, transferencia y comisión.",
+            "points": [{k: p[k] for k in ("id", "model", "model_year", "price", "estimate", "band", "score")} for p in rows],
+            "top": deals[:limit]}

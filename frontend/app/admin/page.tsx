@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Calidad de datos", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -11,11 +11,13 @@ const CHECK: Record<string, string> = { price_out_of_range_rate: "Precios fuera 
 
 export default async function Admin() {
   if (!process.env.AV_ADMIN_TOKEN) return <p className="text-mute">Panel no configurado (falta AV_ADMIN_TOKEN en el servidor).</p>;
-  const [src, dq, dd, vh] = await Promise.all([
+  const data = await Promise.all([
     api.admin<{ items: Src[] }>("/sources"), api.admin<{ items: Dq[] }>("/dq-checks"),
     api.admin<{ clusters: number; clustered_listings: number; open_reviews: number }>("/dedup"),
     api.admin<{ valued: number; mean_confidence: number; low_confidence: number; risk_review: number }>("/valuation-health"),
-  ]);
+  ]).catch((e) => { if (e instanceof ApiError && e.status === 403) return null; throw e; });
+  if (!data) return <p className="text-mute">La API rechazó el token de administración: AV_ADMIN_TOKEN debe ser el mismo en la web y en la API.</p>;
+  const [src, dq, dd, vh] = data;
   const failing = dq.items.filter((d) => !d.passed);
   return (
     <>

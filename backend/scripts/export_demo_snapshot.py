@@ -75,6 +75,8 @@ snap = {
     "price_cuts": get("/market/price-cuts?limit=6"),
     "segments": {m["id"]: get(f"/market/segments?model_id={m['id']}") for m in models},
     "depreciation": get("/market/depreciation"),
+    "opportunity_map": {"all": get("/market/opportunity-map?limit=50")} | {
+        str(m["id"]): get(f"/market/opportunity-map?model_id={m['id']}&limit=50") for m in models},
     "models": {"items": models},
     "admin": {p: get("/admin" + p, admin=True) for p in ("/sources", "/dq-checks", "/dedup", "/valuation-health")},
     "valuation_grid": grid,

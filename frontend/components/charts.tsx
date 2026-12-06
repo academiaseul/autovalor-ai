@@ -108,3 +108,58 @@ export function DepreciationChart({ est, p25, p75, annual, kmRate, kmPerYear = 1
     </div>
   );
 }
+
+export type MapPoint = { id: string; model: string; model_year: number; price: number; estimate: number; band: string | null; score: number | null };
+const DOT: Record<string, [string, string]> = {
+  exceptional: ["rgb(var(--good))", "Bajo mercado"], attractive: ["rgb(var(--good))", "Bajo mercado"],
+  fair: ["rgb(var(--acc))", "Precio justo"], expensive: ["rgb(var(--warn))", "Sobre mercado"], poor: ["rgb(var(--warn))", "Sobre mercado"],
+  risk_review: ["rgb(var(--bad))", "Señales de riesgo"], insufficient_data: ["rgb(var(--q))", "Datos insuficientes"],
+};
+
+/** Asking price (y) against estimated market value (x). The diagonal is "priced at market":
+ *  dots below it are cheaper than comparable cars. Ranked deals are ringed and numbered. */
+export function OpportunityScatter({ points, ranked }: { points: MapPoint[]; ranked: string[] }) {
+  const [ref, { w: W, h: H }] = useSize<HTMLDivElement>();
+  const m = { l: 56, r: 14, t: 14, b: 40 };
+  const vals = points.flatMap((p) => [p.price, p.estimate]);
+  const lo = Math.min(...vals) * 0.95, hi = Math.max(...vals) * 1.03;
+  const x = (v: number) => m.l + ((v - lo) / (hi - lo)) * (W - m.l - m.r);
+  const y = (v: number) => m.t + ((hi - v) / (hi - lo)) * (H - m.t - m.b);
+  const rank = new Map(ranked.map((id, i) => [id, i + 1]));
+  const order = [...points].sort((a, b) => (rank.has(a.id) ? 1 : 0) - (rank.has(b.id) ? 1 : 0));
+  const legend = [...new Map(points.map((p) => DOT[p.band ?? "insufficient_data"] ?? DOT.insufficient_data).map((d) => [d[1], d[0]]))];
+  return (
+    <div>
+      <div ref={ref} className="relative h-[clamp(320px,52vh,520px)]">
+        {W > 0 && points.length > 0 && (
+          <svg className="absolute inset-0 h-full w-full" role="img" aria-label={`Precio publicado frente a valor de mercado estimado de ${points.length} autos`}>
+            {ticks(lo, hi).map((t) => (<g key={t}>
+              <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} stroke="rgb(var(--line))" />
+              <text x={m.l - 8} y={y(t) + 4} textAnchor="end" className="fill-mute text-xs">{M(t)}</text>
+              <text x={x(t)} y={H - 22} textAnchor={t === hi ? "end" : t === lo ? "start" : "middle"} className="fill-mute text-xs">{M(t)}</text></g>))}
+            <text x={(W + m.l) / 2} y={H - 4} textAnchor="middle" className="fill-mute text-xs">Valor de mercado estimado →</text>
+            <path d={`M${x(lo)},${y(lo)}L${x(hi)},${y(hi)}L${x(hi)},${y(lo)}Z`} fill="rgb(var(--good))" opacity={0.06} />
+            <line x1={x(lo)} y1={y(lo)} x2={x(hi)} y2={y(hi)} stroke="rgb(var(--ink))" strokeDasharray="5 4" opacity={0.6} />
+            <text x={x(hi) - 6} y={y(hi) + 16} textAnchor="end" className="fill-ink text-xs" style={{ paintOrder: "stroke", stroke: "rgb(var(--bg))", strokeWidth: 4 }}>Precio = valor de mercado</text>
+            <text x={x(hi) - 6} y={y(lo) - 8} textAnchor="end" className="fill-good text-xs font-semibold">Más barato que el mercado</text>
+            {order.map((p) => {
+              const r = rank.get(p.id), [c] = DOT[p.band ?? "insufficient_data"] ?? DOT.insufficient_data;
+              return (
+                <a key={p.id} href={`/auto/${p.id}`}>
+                  <title>{`${r ? `#${r} · ` : ""}${p.model} ${p.model_year}: publicado ${mm(p.price)}, valor ${mm(p.estimate)}`}</title>
+                  {r ? (<g><circle cx={x(p.estimate)} cy={y(p.price)} r={11} fill="rgb(var(--bg))" stroke="rgb(var(--good))" strokeWidth={2.5} />
+                    <text x={x(p.estimate)} y={y(p.price) + 4} textAnchor="middle" className="fill-ink text-[11px] font-bold">{r}</text></g>)
+                    : <circle cx={x(p.estimate)} cy={y(p.price)} r={3.2} fill={c} opacity={0.55} />}
+                </a>
+              );
+            })}
+          </svg>
+        )}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-mute">
+        {legend.map(([t, c]) => <span key={t} className="flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c }} />{t}</span>)}
+        <span className="flex items-center gap-1.5"><i className="inline-block h-3.5 w-3.5 rounded-full border-[2.5px] border-good" />Mejores oportunidades (número = ranking)</span>
+      </div>
+    </div>
+  );
+}
