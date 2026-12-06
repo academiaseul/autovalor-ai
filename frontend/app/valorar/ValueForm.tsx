@@ -4,7 +4,7 @@ import type { ModelInfo } from "@/lib/api";
 import { clp, km } from "@/lib/format";
 import { valueCar, type ValState } from "./actions";
 
-export function ValueForm({ models, initial }: { models: ModelInfo[]; initial: { model?: string; year?: string } }) {
+export function ValueForm({ models, initial, demo }: { models: ModelInfo[]; initial: { model?: string; year?: string }; demo?: boolean }) {
   const [state, action, pending] = useActionState<ValState, FormData>(valueCar, null);
   const [sel, setSel] = useState(initial.model ?? `${models[0].make}|${models[0].model}`);
   const versions = models.find((m) => `${m.make}|${m.model}` === sel)?.versions ?? [];
@@ -21,6 +21,7 @@ export function ValueForm({ models, initial }: { models: ModelInfo[]; initial: {
         </div>
         <label className="label">Región<select name="region" className="field" defaultValue="RM">
           {[["RM", "Metropolitana"], ["V", "Valparaíso"], ["VIII", "Biobío"], ["II", "Antofagasta"], ["IV", "Coquimbo"], ["X", "Los Lagos"], ["VII", "Maule"], ["IX", "Araucanía"], ["VI", "O'Higgins"]].map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></label>
+        {demo && <p className="text-[13px] text-mute">Versión de demostración: el valor viene del mismo motor, calculado de antemano para la Región Metropolitana, sin versión y con el kilometraje redondeado a 10.000 km. La versión y la región elegidas no cambian el resultado.</p>}
         <button className="btn" disabled={pending}>{pending ? "Calculando…" : "Calcular valor"}</button>
       </form>
       <section aria-live="polite">

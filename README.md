@@ -52,6 +52,14 @@ AV_API_URL=http://localhost:8000 AV_ADMIN_TOKEN=<same as the API> npm run dev   
 npm run typecheck && npm run build                                               # what CI runs
 ```
 
+### Deploy the web app on Vercel (demo mode, no backend needed)
+
+In Vercel: **Add New → Project → import this repository → Root Directory: `frontend`** → Deploy. No environment variables are needed.
+Without `AV_API_URL`, the app runs in **demo mode** (`frontend/lib/demo.ts`): it serves `frontend/demo/snapshot.json`, a snapshot of the real API over the synthetic market,
+and the valuation form uses the engine's own answers pre-computed for Región Metropolitana, no version and km rounded to 10.000 (the page says so).
+Refresh the snapshot with `python -I backend/scripts/export_demo_snapshot.py http://localhost:8000 <admin-token>` against a running API.
+To use a live backend instead, set `AV_API_URL` (and `AV_ADMIN_TOKEN`) in the Vercel project; force demo mode anywhere with `AV_DEMO=1`.
+
 Or the whole stack (Postgres, Redis, API, Celery worker and beat, web): `docker compose -f infra/docker-compose.yml up --build`.
 Status and next steps: `docs/12-implementation-status.md`.
 

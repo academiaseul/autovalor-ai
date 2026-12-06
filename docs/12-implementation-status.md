@@ -25,6 +25,7 @@ Measured locally on 860 active listings: search 30–60 ms, overview 22 ms, full
 
 ## Decisions taken during implementation
 
+- **Demo mode for hosting without a backend** (`frontend/lib/demo.ts`, `backend/scripts/export_demo_snapshot.py`): with no `AV_API_URL` on Vercel, or with `AV_DEMO=1`, the app serves a snapshot of the real API's answers over the synthetic market. Search, filters and sorting run over the snapshot and gave the same results as the API in testing. The valuation form uses the engine's own answers pre-computed on a grid (model × year × km rounded to 10.000, Región Metropolitana, no version), and the form states that limitation.
 - **Server components call the API directly** (`frontend/lib/api.ts`, base URL `AV_API_URL`); the browser never sees the admin token. Charts are small hand-written SVG components, with no charting library.
 - **Every summary sentence on the vehicle page is generated deterministically** from the valuation and listing fields (`frontend/lib/summary.ts`), so no number appears that the engine did not produce. When the asking price is already below the estimated range, no negotiation range is suggested.
 - **psycopg 3 with explicit SQL** instead of an ORM: the analytical queries (percentiles, lateral joins, JSONB criteria) are clearer as SQL, and the schema is owned by the SQL migrations.

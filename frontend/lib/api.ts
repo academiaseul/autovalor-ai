@@ -1,3 +1,4 @@
+import { DEMO, DemoNotFound, demoGet } from "./demo";
 // Typed client for the AutoValor API (backend/app/api/v1). Server components call it directly.
 export const API_URL = process.env.AV_API_URL ?? process.env.NEXT_PUBLIC_AV_API_URL ?? "http://localhost:8000";
 
@@ -37,6 +38,9 @@ export class ApiError extends Error {
 }
 
 async function call<T>(path: string, init?: RequestInit & { revalidate?: number }): Promise<T> {
+  if (DEMO) {
+    try { return demoGet(path) as T; } catch (e) { if (e instanceof DemoNotFound) throw new ApiError(404, null); throw e; }
+  }
   const res = await fetch(`${API_URL}/v1${path}`, {
     ...init,
     headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
